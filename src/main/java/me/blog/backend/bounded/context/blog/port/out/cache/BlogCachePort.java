@@ -11,4 +11,5 @@ public interface BlogCachePort {
     Optional<BlogVO> findById(Long id);
     Optional<BlogVO> findByType(String type);
     void putAll();
+    void evict(Long id);
 }

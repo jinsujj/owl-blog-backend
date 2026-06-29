@@ -39,7 +39,7 @@ public class BlogService implements BlogUseCase {
 
     BlogEntity blog = new BlogEntity(userId, title, content, thumbnailUrl);
     BlogEntity savedBlog = blogRepository.save(blog);
-    refreshCache();
+    refreshCache(savedBlog.getId());
     return BlogVO.fromEntity(savedBlog);
   }
 
@@ -66,7 +66,7 @@ public class BlogService implements BlogUseCase {
 
     BlogEntity savedEntity = blogRepository.save(blogEntity);
 
-    refreshCache();
+    refreshCache(id);
 
     return BlogVO.fromEntity(savedEntity);
   }
@@ -80,7 +80,7 @@ public class BlogService implements BlogUseCase {
     blogEntity.setContent(newContent);
     BlogEntity savedEntity = blogRepository.save(blogEntity);
 
-    refreshCache();
+    refreshCache(id);
     queueAiSummary(id);
 
     return BlogVO.fromEntity(savedEntity);
@@ -175,8 +175,8 @@ public class BlogService implements BlogUseCase {
        .orElseThrow(() -> new BlogNotFoundException(String.format("Blog with ID %s not found", id)));
 
    blog.publish();
-   
-   refreshCache();
+
+   refreshCache(id);
    queueAiSummary(id);
 
    return BlogVO.fromEntity(blog);
@@ -189,13 +189,16 @@ public class BlogService implements BlogUseCase {
        .orElseThrow(() -> new BlogNotFoundException(String.format("Blog with ID %s not found", id)));
 
    blog.unpublish();
-   refreshCache();
+   refreshCache(id);
 
    return BlogVO.fromEntity(blog);
   }
 
   // protect third party service error to service error
-  private void refreshCache() {
+  // 개별 키를 먼저 무효화한 뒤 전체 재빌드한다. 재빌드가 실패하더라도 해당 글의
+  // stale 캐시는 남지 않으므로 읽기가 DB(최신)로 폴백된다.
+  private void refreshCache(Long id) {
+    blogCache.evict(id);
     try {
       blogCache.putAll();
     } catch (Exception e) {
