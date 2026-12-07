@@ -79,7 +79,8 @@ const summarizeWithClaudeCode = (prompt) =>
 			clearTimeout(timer);
 			const summary = cleanSummary(out);
 			if (code === 0 && summary) resolve(summary);
-			else reject(new Error(`claude exited ${code ?? signal}: ${err.trim().slice(0, 300)}`));
+			// CLI는 사용 한도 초과 같은 오류를 표준 출력에 쓰기도 해서 둘 다 남긴다
+			else reject(new Error(`claude exited ${code ?? signal}: ${(err.trim() || out.trim()).slice(0, 300)}`));
 		});
 		child.stdin.end(prompt);
 	});
