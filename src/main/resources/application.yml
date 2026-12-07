@@ -25,6 +25,9 @@ spring:
       enabled: true
   kafka:
     bootstrap-servers: 110.8.21.243:9092
+    properties:
+      # 브로커가 꺼져 있을 때 재접속 시도와 경고 로그가 초마다 쌓이지 않게 최대 30초까지 늦춘다
+      reconnect.backoff.max.ms: 30000
     listener:
       missing-topics-fatal: false
     producer:
@@ -36,7 +39,7 @@ spring:
         request.timeout.ms: 300
         delivery.timeout.ms: 3000
         enable.idempotence: true
-        reetries: 3
+        retries: 3
         retry.backoff.ms: 100
         linger.ms: 5
   data:

@@ -26,7 +26,10 @@
 	</root>
 
 	<!-- 상세 로깅 패키지 -->
-	<logger name="me.blog.backend" level="debug" />
+	<!-- 운영(prod)에서는 루트 레벨(info)을 따르고, 그 밖의 환경에서만 debug로 남긴다 -->
+	<springProfile name="!prod">
+		<logger name="me.blog.backend" level="debug" />
+	</springProfile>
 
 	<!-- Kafka 로그 레벨 -->
 	<logger name="org.apache.kafka" level="WARN"/>

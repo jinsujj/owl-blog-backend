@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.blog.backend.bounded.context.blog.port.out.message.BlogVisitorPublisherPort;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.time.ZoneId;
@@ -21,6 +22,8 @@ public class BlogVisitorPublisherAdapter implements BlogVisitorPublisherPort {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    // 글 조회 응답을 붙잡지 않도록 별도 스레드에서 보낸다. 브로커가 꺼져 있으면 send()가 max.block.ms만큼 멈춘다
+    @Async
     @Override
     public void publish(String ipAddress, String blogId) {
         Map<String, String> payload = new HashMap<>();
@@ -32,11 +35,14 @@ public class BlogVisitorPublisherAdapter implements BlogVisitorPublisherPort {
 
         try {
             String message = objectMapper.writeValueAsString(payload);
-            kafkaTemplate.send("ip-history", message);
-            log.info("Published ip-history created event: {}", message);
+            kafkaTemplate.send("ip-history", message).whenComplete((result, ex) -> {
+                if (ex != null) log.warn("Failed to deliver ip-history event: {}", ex.toString());
+            });
+            log.debug("Published ip-history created event: {}", message);
 
         } catch (Exception e) {
-            log.error("Failed to publish ip-history event", e);
+            // 방문 기록은 놓쳐도 되는 정보라, 방문마다 스택 트레이스를 남기지 않고 한 줄만 남긴다
+            log.warn("Failed to publish ip-history event: {}", e.toString());
         }
     }
 }

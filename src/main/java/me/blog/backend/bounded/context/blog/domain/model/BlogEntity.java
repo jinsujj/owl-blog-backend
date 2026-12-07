@@ -103,10 +103,6 @@ public class BlogEntity {
     this.updatedAt = LocalDateTime.now();
   }
 
-  public void readCounting(){
-    this.readCount++;
-  }
-
   public void addTag(TagEntity tag) {
     boolean alreadyExists = blogTags.stream()
         .anyMatch(blogTag -> blogTag.getTag().equals(tag));

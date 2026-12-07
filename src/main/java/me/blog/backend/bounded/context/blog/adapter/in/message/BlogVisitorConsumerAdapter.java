@@ -1,13 +1,16 @@
 package me.blog.backend.bounded.context.blog.adapter.in.message;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.blog.backend.bounded.context.blog.adapter.out.database.BlogRepository;
+import me.blog.backend.bounded.context.blog.domain.model.BlogEntity;
 import me.blog.backend.bounded.context.blog.port.in.message.BlogVisitorConsumerPort;
 import me.blog.backend.bounded.context.history.application.service.GeolocationService;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -25,30 +28,37 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
 
     @Override
     @KafkaListener(topics = "ip-history", groupId = "ip-history-group")
-    public void consume(ConsumerRecord<String, String> record) {
-        String message = record.value();
-        try{
-            JsonNode jsonNode = objectMapper.readTree(message);
-            String ipAddress = jsonNode.get("ipAddress").asText();
-            String timestamp = jsonNode.get("timestamp").asText();
-            Long blogId = Long.parseLong(jsonNode.get("blogId").asText());
-            LocalDateTime createdTime = LocalDateTime.parse(timestamp, TIMESTAMP_FORMATTER);
+    public void consume(ConsumerRecord<String, String> record) throws JsonProcessingException {
+        // 형식이 깨진 메시지는 JsonProcessingException·IllegalArgumentException 등으로 바로 DLT에 가고,
+        // IP 위치 조회나 DB가 잠깐 실패한 메시지는 에러 핸들러가 다시 시도한다(KafkaErrorHandlerConfig)
+        JsonNode jsonNode = objectMapper.readTree(record.value());
+        String ipAddress = requiredText(jsonNode, "ipAddress");
+        String timestamp = requiredText(jsonNode, "timestamp");
+        Long blogId = Long.parseLong(requiredText(jsonNode, "blogId"));
+        LocalDateTime createdTime = LocalDateTime.parse(timestamp, TIMESTAMP_FORMATTER);
 
-            if(ipAddress != null && ipAddress.startsWith("192")) return;
-            log.info("Received IP visit: ipAddress={}, timestamp={}", ipAddress, createdTime);
+        if(ipAddress.startsWith("192")) return;
+        log.debug("Received IP visit: ipAddress={}, timestamp={}", ipAddress, createdTime);
 
-            try {
-                geolocationService.saveIPInformation(ipAddress, blogId, createdTime);
-            } catch (Exception uniqueEx) {
-                log.warn("Duplicate geo-location entry ignored: ip={}, blogId={}, createdAt={}", ipAddress, blogId,createdTime);
-            }
-    
-            blogRepository.findById(blogId).ifPresent(s-> {
-                if(s.isPublished()) s.readCounting();
-            });
+        try {
+            geolocationService.saveIPInformation(ipAddress, blogId, createdTime);
+        } catch (DataIntegrityViolationException duplicate) {
+            // 같은 방문 메시지를 다시 받은 경우: 유니크 제약이 걸러 낸 정상 상황이라 조회수도 다시 올리지 않는다
+            log.debug("Duplicate geo-location entry ignored: ip={}, blogId={}, createdAt={}", ipAddress, blogId, createdTime);
+            return;
         }
-        catch (Exception e){
-            log.error("Failed to process ip-history message: {}", message, e);
+
+        // 엔티티 값을 바꾸는 방식은 트랜잭션 밖이라 저장되지 않았다. UPDATE 쿼리로 바로 올린다
+        blogRepository.findById(blogId)
+            .filter(BlogEntity::isPublished)
+            .ifPresent(blog -> blogRepository.incrementReadCount(blogId));
+    }
+
+    private String requiredText(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            throw new IllegalArgumentException("ip-history message has no " + field);
         }
+        return value.asText();
     }
 }

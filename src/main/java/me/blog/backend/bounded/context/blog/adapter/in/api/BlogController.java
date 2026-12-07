@@ -7,9 +7,10 @@ import java.util.Map;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.blog.backend.bounded.context.blog.adapter.in.batch.CacheManagerAdapter;
 import me.blog.backend.bounded.context.auth.application.service.KakaoAuthService;
-import me.blog.backend.bounded.context.blog.adapter.out.message.BlogVisitorPublisherAdapter;
+import me.blog.backend.bounded.context.blog.port.out.message.BlogVisitorPublisherPort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +19,7 @@ import me.blog.backend.bounded.context.blog.domain.vo.BlogVO;
 import me.blog.backend.bounded.context.blog.domain.vo.TagVO;
 import me.blog.backend.bounded.context.blog.application.service.TagService;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/blogs")
@@ -27,7 +29,7 @@ public class BlogController {
   private final KakaoAuthService authService;
   private final HttpServletRequest request;
   private final CacheManagerAdapter cacheManager;
-  private final BlogVisitorPublisherAdapter blogVisitorPublisherAdapter;
+  private final BlogVisitorPublisherPort blogVisitorPublisherAdapter;
 
   @PostMapping
   public ResponseEntity<BlogVO> postBlog(@Parameter(hidden = true) @CookieValue(value ="token", required = false) String token,
@@ -152,12 +154,12 @@ public class BlogController {
             ? ipAddress.split(",")[0].trim()
             : remoteAddr;
 
-    System.out.printf("[Visitor IP] X-Forwarded-For: %s | RemoteAddr: %s | FinalClientIp: %s%n", ipAddress, remoteAddr, clientIp);
+    log.debug("[Visitor IP] X-Forwarded-For: {} | RemoteAddr: {} | FinalClientIp: {}", ipAddress, remoteAddr, clientIp);
 
     try {
         blogVisitorPublisherAdapter.publish(clientIp, blogId);
     } catch (Exception e) {
-        System.err.printf("[Visitor IP] 기록 실패: %s%n", e.getMessage());
+        log.warn("[Visitor IP] 기록 실패: {}", e.toString());
     }
   }
 
