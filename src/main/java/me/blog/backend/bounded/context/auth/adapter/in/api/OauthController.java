@@ -61,7 +61,7 @@ public class OauthController {
 
 
         if (isProd)
-            cookieBuilder.append("; Secure; SameSite=None");
+            cookieBuilder.append("; Secure; SameSite=Lax"); // owl-dev.me와 backend.owl-dev.me는 같은 사이트라 Lax로 충분
         else
             cookieBuilder.append("; SameSite=Lax");
 

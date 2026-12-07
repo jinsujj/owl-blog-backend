@@ -57,6 +57,12 @@ public class GeolocationService implements historyUseCase {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean isRecorded(String ipAddress, Long blogId, LocalDateTime createdTime) {
+    return geoLocationRepository.existsVisit(ipAddress, blogId, createdTime);
+  }
+
+  @Override
   public List<CoordinateWithBlogVO> getCoordinatesHistoryWithAIpAddress(LocalDate from, LocalDate to, String ipAddress) {
     List<CoordinateWithBlogVO> historyWithIpList= geoLocationRepository.getCoordinatesHistoryWithAIpAddress(from, to, ipAddress);
     List <CoordinateWithBlogVO> result = new ArrayList<>();

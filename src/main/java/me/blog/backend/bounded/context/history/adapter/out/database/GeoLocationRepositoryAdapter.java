@@ -21,6 +21,11 @@ public class GeoLocationRepositoryAdapter implements GeoLocationRepositoryPort {
     private final BlogRepositoryPort blogRepository;
 
     @Override
+    public boolean existsVisit(String query, Long blogId, LocalDateTime createdAt) {
+        return geoLocationRepository.existsVisit(query, blogId, createdAt);
+    }
+
+    @Override
     public long countByCreatedAtBetween(LocalDateTime from, LocalDateTime to) {
         return geoLocationRepository.countByCreatedAtBetween(from, to);
     }

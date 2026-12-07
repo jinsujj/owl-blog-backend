@@ -13,4 +13,5 @@ public interface GeoLocationRepositoryPort {
     GeoLocationEntity save(GeoLocationEntity entity);
     long countByCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     long count();
+    boolean existsVisit(String query, Long blogId, LocalDateTime createdAt);
 }

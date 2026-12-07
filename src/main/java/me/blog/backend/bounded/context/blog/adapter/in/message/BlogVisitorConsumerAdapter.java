@@ -40,10 +40,16 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
         if(ipAddress.startsWith("192")) return;
         log.debug("Received IP visit: ipAddress={}, timestamp={}", ipAddress, createdTime);
 
+        // 같은 방문을 다시 받으면 INSERT 전에 거른다. 유니크 제약에 맡기면 Hibernate가 매번 ERROR 로그를 남긴다
+        if (geolocationService.isRecorded(ipAddress, blogId, createdTime)) {
+            log.debug("Duplicate visit skipped: ip={}, blogId={}, createdAt={}", ipAddress, blogId, createdTime);
+            return;
+        }
+
         try {
             geolocationService.saveIPInformation(ipAddress, blogId, createdTime);
         } catch (DataIntegrityViolationException duplicate) {
-            // 같은 방문 메시지를 다시 받은 경우: 유니크 제약이 걸러 낸 정상 상황이라 조회수도 다시 올리지 않는다
+            // 위 확인과 저장 사이에 같은 방문이 먼저 들어온 경우: 유니크 제약이 걸러 낸 정상 상황이라 조회수도 다시 올리지 않는다
             log.debug("Duplicate geo-location entry ignored: ip={}, blogId={}, createdAt={}", ipAddress, blogId, createdTime);
             return;
         }

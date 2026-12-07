@@ -123,6 +123,18 @@ class BlogVisitorConsumerErrorHandlingTest {
     verify(blogRepository, never()).incrementReadCount(103L);
   }
 
+  @Test
+  void alreadyRecordedVisitIsSkippedBeforeInsert() {
+    givenPublishedBlog(104L);
+    when(geolocationService.isRecorded(any(), eq(104L), any())).thenReturn(true);
+
+    kafkaTemplate.send("ip-history", visit(104L));
+
+    verify(geolocationService, timeout(10_000)).isRecorded(any(), eq(104L), any());
+    verify(geolocationService, after(1_000).never()).saveIPInformation(any(), eq(104L), any());
+    verify(blogRepository, never()).incrementReadCount(104L);
+  }
+
   private void givenPublishedBlog(long blogId) {
     BlogEntity blog = mock(BlogEntity.class);
     when(blog.isPublished()).thenReturn(true);
