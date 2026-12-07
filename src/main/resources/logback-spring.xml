@@ -37,4 +37,6 @@
 	<logger name="org.apache.kafka.common" level="WARN"/>
 	<logger name="org.apache.kafka.clients.consumer" level="WARN"/>
 	<logger name="org.apache.kafka.clients.producer" level="WARN"/>
+	<!-- 전송 실패는 각 어댑터가 WARN 한 줄로 남긴다. 기본 리스너는 방문 IP가 든 메시지 본문까지 ERROR로 찍으므로 끈다 -->
+	<logger name="org.springframework.kafka.support.LoggingProducerListener" level="OFF"/>
 </configuration>
