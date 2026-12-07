@@ -60,3 +60,5 @@ build/
 node_modules/
 
 application_bk.yml
+# 요약기 서버 경로 설정(서버에만 둔다)
+summary-worker/.env

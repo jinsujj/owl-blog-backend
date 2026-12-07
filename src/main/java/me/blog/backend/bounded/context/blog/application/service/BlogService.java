@@ -67,6 +67,9 @@ public class BlogService implements BlogUseCase {
     BlogEntity savedEntity = blogRepository.save(blogEntity);
 
     refreshCache(id);
+    // 게시된 글을 고치면 요약도 새로 만든다. 임시 글은 게시할 때 요약한다.
+    if (savedEntity.isPublished())
+      queueAiSummary(id);
 
     return BlogVO.fromEntity(savedEntity);
   }

@@ -28,7 +28,7 @@ public class AiService implements SummaryUseCase {
         Optional<BlogEntity> blog = blogRepository.findById(blogId);
 
         if(blog.isPresent()){
-            SummaryRequest event = new SummaryRequest(blogId);
+            SummaryRequest event = new SummaryRequest(blogId, blog.get().getTitle(), blog.get().getContent());
             eventPublisher.publish(event);
             return;
         }

@@ -1,0 +1,59 @@
+# owl 블로그의 Kafka와 AI 요약기.
+# 백엔드(owl-blog-backend-blue)와 같은 도커 망 안에서만 열고, 호스트 포트는 열지 않는다.
+# (호스트의 9092는 다른 서비스가 쓰고 있다)
+services:
+  owl-kafka:
+    image: apache/kafka:3.9.1
+    container_name: owl-kafka
+    restart: always
+    environment:
+      CLUSTER_ID: QCRjwvNJS3itGgCFQizaVw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://owl-kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - owl-kafka-data:/var/lib/kafka/data
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+    networks:
+      - owl-blog-network
+
+  summary-worker:
+    build: .
+    image: owl-summary-worker:latest
+    container_name: owl-summary-worker
+    restart: always
+    depends_on:
+      - owl-kafka
+    environment:
+      KAFKA_BROKERS: owl-kafka:9092
+      CLAUDE_SECRETS_DIR: /run/claude
+    # Claude 자격 증명 폴더(api-key 먼저, 실패하면 token)를 읽기 전용으로 붙인다.
+    # 서버 경로는 이 파일 옆 .env의 CLAUDE_SECRETS_HOST_DIR에만 적고, 값은 그 폴더에만 있다.
+    # snap docker는 ~/.config 같은 숨김 폴더를 못 읽는다.
+    volumes:
+      - ${CLAUDE_SECRETS_HOST_DIR:?CLAUDE_SECRETS_HOST_DIR를 .env에 적어 주세요}:/run/claude:ro
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+    networks:
+      - owl-blog-network
+
+volumes:
+  owl-kafka-data:
+
+networks:
+  owl-blog-network:
+    external: true

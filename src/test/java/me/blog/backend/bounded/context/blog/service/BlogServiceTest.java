@@ -77,6 +77,27 @@ class BlogServiceTest {
   }
 
   @Test
+  void updateBlog_queues_summary_when_post_is_published() {
+    blog.setPublishedAt(java.time.LocalDateTime.now().minusDays(1));
+    when(blogRepository.findById(42L)).thenReturn(Optional.of(blog));
+    when(blogRepository.save(blog)).thenReturn(blog);
+
+    blogService.updateBlog(42L, "author", "newTitle", "newContent", "https://cdn/thumb.png");
+
+    verify(aiService).publishSummary(42L);
+  }
+
+  @Test
+  void updateBlog_does_not_queue_summary_for_draft() {
+    when(blogRepository.findById(42L)).thenReturn(Optional.of(blog));
+    when(blogRepository.save(blog)).thenReturn(blog);
+
+    blogService.updateBlog(42L, "author", "newTitle", "newContent", "https://cdn/thumb.png");
+
+    verify(aiService, never()).publishSummary(anyLong());
+  }
+
+  @Test
   void postBlog_evicts_the_newly_saved_id() {
     when(blogRepository.save(any(BlogEntity.class))).thenAnswer(invocation -> {
       BlogEntity saved = invocation.getArgument(0);

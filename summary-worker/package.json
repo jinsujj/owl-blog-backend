@@ -1,0 +1,14 @@
+{
+  "name": "owl-summary-worker",
+  "private": true,
+  "type": "module",
+  "description": "owl 블로그 AI 요약기: Kafka summary-request를 받아 Claude로 요약하고 summary-response로 돌려준다",
+  "scripts": {
+    "start": "node worker.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
+    "kafkajs": "2.2.4"
+  }
+}
