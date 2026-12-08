@@ -40,8 +40,21 @@ class VisitorFilterTest {
     assertThat(VisitorFilter.isGoogle(null)).isFalse();
   }
 
+  @Test
+  void hostingAddressIsTheOneIpApiMarksAsHosting() {
+    assertThat(VisitorFilter.isHosting(hosting("true"))).isTrue();
+    assertThat(VisitorFilter.isHosting(hosting("false"))).isFalse();
+    assertThat(VisitorFilter.isHosting(hosting(null))).isFalse();
+    assertThat(VisitorFilter.isHosting(null)).isFalse();
+  }
+
   static GeoIpResponseVO geo(String isp) {
     return new GeoIpResponseVO("1.2.3.4", "success", null, null, "Country", "CC", null, null, "City", null, null, null,
         isp, null, null, null, "0", "0");
+  }
+
+  static GeoIpResponseVO hosting(String hosting) {
+    return new GeoIpResponseVO("1.2.3.4", "success", null, null, "Country", "CC", null, null, "City", null, null, null,
+        "Some ISP", null, null, hosting, "0", "0");
   }
 }

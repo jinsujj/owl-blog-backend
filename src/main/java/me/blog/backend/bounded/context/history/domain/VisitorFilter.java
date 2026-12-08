@@ -9,7 +9,8 @@ import me.blog.backend.bounded.context.history.domain.vo.GeoIpResponseVO;
 /**
  * 방문 기록에 넣지 않는 방문(2026-12-08 블로그 주인 결정).
  * 그날 Today 278건 가운데 146건이 집 VPN(10.23.x.x)에서 블로그 주인이 글을 고치며 연 화면이었고,
- * 50건은 구글 주소(검색 봇과 구글의 페이지 렌더링)였다. 사람이 본 방문은 10여 건이었다.
+ * 50건은 구글 주소(검색 봇과 구글의 페이지 렌더링), 48건은 안도라 호스팅 회사 서버 한 대가 브라우저 이름을 바꿔 가며
+ * 2분 동안 긁어 간 것이었다. 사람이 본 방문은 10여 건이었다.
  */
 public final class VisitorFilter {
   private VisitorFilter() {}
@@ -48,5 +49,13 @@ public final class VisitorFilter {
   /** 구글 소유 주소: 검색 봇(66.249.x.x), 페이지 렌더링(74.125.x.x), 구글 클라우드. ip-api.com의 isp가 Google이다. */
   public static boolean isGoogle(GeoIpResponseVO geo) {
     return geo != null && geo.isp() != null && geo.isp().toLowerCase(Locale.ROOT).contains("google");
+  }
+
+  /**
+   * 호스팅·데이터센터 주소: 서버에서 오는 수집기와 봇. ip-api.com이 hosting=true로 알려 준다.
+   * 상용 VPN이나 회사 프록시를 쓰는 사람도 여기에 들 수 있다.
+   */
+  public static boolean isHosting(GeoIpResponseVO geo) {
+    return geo != null && "true".equalsIgnoreCase(geo.hosting());
   }
 }

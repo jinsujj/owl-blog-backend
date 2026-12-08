@@ -23,14 +23,17 @@ public class GeolocationService implements historyUseCase {
   private final GeoLocationRepositoryPort geoLocationRepository;
   private final RestTemplate restTemplate = new RestTemplate();
   private final static String API_URL = "http://ip-api.com/json/";
+  // 기본 응답에는 mobile·proxy·hosting이 없다. hosting은 방문을 거르는 데 쓴다(VisitorFilter)
+  private final static String FIELDS = "?fields=status,continent,continentCode,country,countryCode,region,regionName,city,district,"
+      + "zip,timezone,isp,mobile,proxy,hosting,lat,lon,query";
 
 
   @Override
   @Transactional
   public boolean saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdTime) {
-    String url = API_URL + ipAddress;
+    String url = API_URL + ipAddress + FIELDS;
     GeoIpResponseVO result = restTemplate.getForObject(url, GeoIpResponseVO.class);
-    if (VisitorFilter.isGoogle(result)) return false;
+    if (VisitorFilter.isGoogle(result) || VisitorFilter.isHosting(result)) return false;
 
     GeoLocationEntity geoLocationEntity = GeoLocationEntity.builder()
         .query(result.query())
