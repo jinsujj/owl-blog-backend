@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface historyUseCase {
-    void saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdAt);
+    /** 방문을 남겼으면 true. 구글 소유 주소의 방문은 남기지 않고 false(VisitorFilter). */
+    boolean saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdAt);
     boolean isRecorded(String ipAddress, Long blogId, LocalDateTime createdAt);
     long getTodayCount();
     long getTotalCount();

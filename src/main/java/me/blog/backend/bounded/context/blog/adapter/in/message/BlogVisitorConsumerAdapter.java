@@ -9,6 +9,7 @@ import me.blog.backend.bounded.context.blog.adapter.out.database.BlogRepository;
 import me.blog.backend.bounded.context.blog.domain.model.BlogEntity;
 import me.blog.backend.bounded.context.blog.port.in.message.BlogVisitorConsumerPort;
 import me.blog.backend.bounded.context.history.application.service.GeolocationService;
+import me.blog.backend.bounded.context.history.domain.VisitorFilter;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -37,7 +38,8 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
         Long blogId = Long.parseLong(requiredText(jsonNode, "blogId"));
         LocalDateTime createdTime = LocalDateTime.parse(timestamp, TIMESTAMP_FORMATTER);
 
-        if(ipAddress.startsWith("192")) return;
+        // 집 VPN·내부 주소의 방문은 남기지 않는다(예전에는 192로 시작하는 주소만 걸렀다)
+        if (VisitorFilter.isPrivateAddress(ipAddress)) return;
         log.debug("Received IP visit: ipAddress={}, timestamp={}", ipAddress, createdTime);
 
         // 같은 방문을 다시 받으면 INSERT 전에 거른다. 유니크 제약에 맡기면 Hibernate가 매번 ERROR 로그를 남긴다
@@ -47,7 +49,10 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
         }
 
         try {
-            geolocationService.saveIPInformation(ipAddress, blogId, createdTime);
+            if (!geolocationService.saveIPInformation(ipAddress, blogId, createdTime)) {
+                log.debug("Google-owned visit not recorded: blogId={}", blogId);
+                return;
+            }
         } catch (DataIntegrityViolationException duplicate) {
             // 위 확인과 저장 사이에 같은 방문이 먼저 들어온 경우: 유니크 제약이 걸러 낸 정상 상황이라 조회수도 다시 올리지 않는다
             log.debug("Duplicate geo-location entry ignored: ip={}, blogId={}, createdAt={}", ipAddress, blogId, createdTime);

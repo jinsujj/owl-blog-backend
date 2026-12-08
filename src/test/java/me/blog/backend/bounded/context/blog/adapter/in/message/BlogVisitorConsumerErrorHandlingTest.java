@@ -74,6 +74,7 @@ class BlogVisitorConsumerErrorHandlingTest {
   @Test
   void countsReadOnceForPublishedBlog() {
     givenPublishedBlog(101L);
+    when(geolocationService.saveIPInformation(any(), eq(101L), any())).thenReturn(true);
 
     kafkaTemplate.send("ip-history", visit(101L));
 
@@ -135,6 +136,29 @@ class BlogVisitorConsumerErrorHandlingTest {
     verify(blogRepository, never()).incrementReadCount(104L);
   }
 
+  @Test
+  void homeVpnAndInternalAddressesAreNeitherLookedUpNorCounted() {
+    givenPublishedBlog(105L);
+
+    kafkaTemplate.send("ip-history", visit(105L, "10.23.218.2"));
+    kafkaTemplate.send("ip-history", visit(105L, "172.18.0.5"));
+
+    verify(geolocationService, after(2_000).never()).isRecorded(any(), eq(105L), any());
+    verify(geolocationService, never()).saveIPInformation(any(), eq(105L), any());
+    verify(blogRepository, never()).incrementReadCount(105L);
+  }
+
+  @Test
+  void googleOwnedVisitIsNotCounted() {
+    givenPublishedBlog(106L);
+    when(geolocationService.saveIPInformation(any(), eq(106L), any())).thenReturn(false);
+
+    kafkaTemplate.send("ip-history", visit(106L, "74.125.212.66"));
+
+    verify(geolocationService, timeout(10_000)).saveIPInformation(eq("74.125.212.66"), eq(106L), any());
+    verify(blogRepository, after(1_000).never()).incrementReadCount(106L);
+  }
+
   private void givenPublishedBlog(long blogId) {
     BlogEntity blog = mock(BlogEntity.class);
     when(blog.isPublished()).thenReturn(true);
@@ -142,8 +166,12 @@ class BlogVisitorConsumerErrorHandlingTest {
   }
 
   private String visit(long blogId) {
-    // 192로 시작하는 IP는 건너뛰므로 문서용 IP(203.0.113.0/24)를 쓴다
-    return "{\"ipAddress\":\"203.0.113.7\",\"blogId\":\"" + blogId
+    // 사설 주소는 건너뛰므로 문서용 IP(203.0.113.0/24)를 쓴다
+    return visit(blogId, "203.0.113.7");
+  }
+
+  private String visit(long blogId, String ip) {
+    return "{\"ipAddress\":\"" + ip + "\",\"blogId\":\"" + blogId
         + "\",\"timestamp\":\"2026-12-07 15:00:00\",\"nonce\":\"" + UUID.randomUUID() + "\"}";
   }
 

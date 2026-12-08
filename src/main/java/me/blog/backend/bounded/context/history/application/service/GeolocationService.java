@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
+import me.blog.backend.bounded.context.history.domain.VisitorFilter;
 import me.blog.backend.bounded.context.history.domain.model.GeoLocationEntity;
 import me.blog.backend.bounded.context.history.domain.vo.CoordinateWithBlogVO;
 import me.blog.backend.bounded.context.history.domain.vo.GeoIpResponseVO;
@@ -26,9 +27,10 @@ public class GeolocationService implements historyUseCase {
 
   @Override
   @Transactional
-  public void saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdTime) {
+  public boolean saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdTime) {
     String url = API_URL + ipAddress;
     GeoIpResponseVO result = restTemplate.getForObject(url, GeoIpResponseVO.class);
+    if (VisitorFilter.isGoogle(result)) return false;
 
     GeoLocationEntity geoLocationEntity = GeoLocationEntity.builder()
         .query(result.query())
@@ -54,6 +56,7 @@ public class GeolocationService implements historyUseCase {
         .build();
 
     geoLocationRepository.save(geoLocationEntity);
+    return true;
   }
 
   @Override
