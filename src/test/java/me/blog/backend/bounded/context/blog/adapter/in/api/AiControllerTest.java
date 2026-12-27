@@ -41,8 +41,17 @@ class AiControllerTest {
   }
 
   @Test
+  void rejectsAnotherKakaoUser() {
+    when(authService.validateToken("other")).thenReturn(true);
+
+    assertThat(controller.summaryBlog("other", 1303L).getStatusCode().value()).isEqualTo(403);
+    verify(aiService, never()).publishSummary(anyLong());
+  }
+
+  @Test
   void answersServiceUnavailableWhenKafkaRejectsTheRequest() {
     when(authService.validateToken("good")).thenReturn(true);
+    when(authService.isOwner("good")).thenReturn(true);
     doThrow(new SummaryPublishException("kafka down", new RuntimeException()))
         .when(aiService).publishSummary(1303L);
 
@@ -52,6 +61,7 @@ class AiControllerTest {
   @Test
   void acceptsRequestWhenPublished() {
     when(authService.validateToken("good")).thenReturn(true);
+    when(authService.isOwner("good")).thenReturn(true);
 
     assertThat(controller.summaryBlog("good", 1303L).getStatusCode().value()).isEqualTo(204);
     verify(aiService).publishSummary(1303L);

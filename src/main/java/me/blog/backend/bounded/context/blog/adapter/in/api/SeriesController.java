@@ -35,6 +35,7 @@ public class SeriesController {
     if(token == null || !authService.validateToken(token)){
       return ResponseEntity.status(401).build();
     }
+    if(!authService.isOwner(token)) return ResponseEntity.status(403).build();
     Boolean result = seriesService.createSeries(seriesName);
     cacheManager.refreshAllCaches();
 
@@ -50,6 +51,7 @@ public class SeriesController {
     if(token == null || !authService.validateToken(token)){
       return ResponseEntity.status(401).build();
     }
+    if(!authService.isOwner(token)) return ResponseEntity.status(403).build();
     Boolean result = seriesService.removeSeries(seriesName);
     cacheManager.refreshAllCaches();
 
@@ -64,6 +66,7 @@ public class SeriesController {
     if(token == null || !authService.validateToken(token)){
       return ResponseEntity.status(401).build();
     }
+    if(!authService.isOwner(token)) return ResponseEntity.status(403).build();
     Boolean result = seriesService.addBlogToSeries(blogId, seriesName);
     cacheManager.refreshAllCaches();
     return ResponseEntity.ok(result);

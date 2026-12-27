@@ -21,10 +21,11 @@ public class AiController {
     @PostMapping("/ai/summary/{id}")
     public ResponseEntity<Void> summaryBlog(@Parameter(hidden = true) @CookieValue(value ="token", required = false) String token,
                                             @PathVariable Long id){
-        // 요약 서버에 일을 시키는 요청이라 다른 쓰기 API처럼 로그인을 요구한다
+        // 요약 서버에 일을 시키는 요청이라 다른 쓰기 API처럼 블로그 주인만 쓴다
         if(token == null || !authService.validateToken(token)){
             return ResponseEntity.status(401).build();
         }
+        if(!authService.isOwner(token)) return ResponseEntity.status(403).build();
         try {
             aiService.publishSummary(id);
         } catch (SummaryPublishException e) {

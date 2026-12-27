@@ -42,7 +42,7 @@ public class LocalFileStorageAdapter implements FileStoragePort {
       String ext      = (dotIdx == -1) ? ""           : originalName.substring(dotIdx); // ".png"
 
       // incrementing the version number on conflict
-      Path filePath = directoryPath.resolve(originalName);
+      Path filePath = resolveInside(directoryPath, originalName);
       int index = 1;
 
       while (Files.exists(filePath)) {
@@ -69,7 +69,7 @@ public class LocalFileStorageAdapter implements FileStoragePort {
   public void deleteFile(String fileName) {
     try{
       String uploadDir = fileStorageProperties.getUploadDir();
-      Path filePath = Paths.get(uploadDir).resolve(fileName);
+      Path filePath = resolveInside(Paths.get(uploadDir), fileName);
 
       if(!Files.exists(filePath))
         throw new FileStorageException("file not found "+ fileName);
@@ -79,5 +79,13 @@ public class LocalFileStorageAdapter implements FileStoragePort {
     catch (IOException e){
       throw new FileStorageException("unexpected error happened during delete",e);
     }
+  }
+
+  // "../"나 "/"로 시작하는 이름이 오면 업로드 폴더 밖의 파일을 덮어쓰거나 지울 수 있다
+  private Path resolveInside(Path directory, String fileName) {
+    Path filePath = directory.resolve(fileName).normalize();
+    if (!directory.normalize().equals(filePath.getParent()))
+      throw new FileStorageException("invalid file name " + fileName);
+    return filePath;
   }
 }
