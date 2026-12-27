@@ -10,5 +10,8 @@ public record CoordinateWithBlogVO(
         String ip,
         LocalDateTime createdAt,
         String lat,
-        String lon
+        String lon,
+        String isp,
+        String userAgent,
+        String referrer
 ){}

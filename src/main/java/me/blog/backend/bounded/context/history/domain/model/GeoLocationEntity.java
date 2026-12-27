@@ -42,5 +42,8 @@ public class GeoLocationEntity {
   private String lon;
   @Column(name = "created_at")
   private LocalDateTime createdAt;
+  // 브라우저가 직접 알린 방문에만 있다. 비어 있으면 봇이 섞여 있던 2026-12-26 이전 방식의 기록이다
+  private String userAgent;
+  private String referrer;
 
 }

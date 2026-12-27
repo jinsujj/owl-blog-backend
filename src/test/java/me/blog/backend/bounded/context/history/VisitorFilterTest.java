@@ -48,6 +48,15 @@ class VisitorFilterTest {
     assertThat(VisitorFilter.isHosting(null)).isFalse();
   }
 
+  @Test
+  void selfDeclaredBotsAndNamelessClientsAreBots() {
+    assertThat(VisitorFilter.isBot("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/17.4 Safari/605.1.15 (Applebot/0.1)")).isTrue();
+    assertThat(VisitorFilter.isBot("Mozilla/5.0 (compatible; Baiduspider/2.0)")).isTrue();
+    assertThat(VisitorFilter.isBot("Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/159.0.0.0 Safari/537.36")).isTrue();
+    assertThat(VisitorFilter.isBot(null)).isTrue();
+    assertThat(VisitorFilter.isBot("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/159.0.0.0 Safari/537.36")).isFalse();
+  }
+
   static GeoIpResponseVO geo(String isp) {
     return new GeoIpResponseVO("1.2.3.4", "success", null, null, "Country", "CC", null, null, "City", null, null, null,
         isp, null, null, null, "0", "0");

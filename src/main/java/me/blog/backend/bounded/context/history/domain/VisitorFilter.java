@@ -3,6 +3,7 @@ package me.blog.backend.bounded.context.history.domain;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import me.blog.backend.bounded.context.history.domain.vo.GeoIpResponseVO;
 
@@ -13,7 +14,14 @@ import me.blog.backend.bounded.context.history.domain.vo.GeoIpResponseVO;
  * 2분 동안 긁어 간 것이었다. 사람이 본 방문은 10여 건이었다.
  */
 public final class VisitorFilter {
+  private static final Pattern BOT = Pattern.compile("bot|crawl|spider|headless|mediapartners", Pattern.CASE_INSENSITIVE);
+
   private VisitorFilter() {}
+
+  /** 화면까지 실행하는 봇(Applebot 등)은 브라우저 이름에 스스로 봇이라고 적는다. 이름이 아예 없는 요청도 사람이 아니다. */
+  public static boolean isBot(String userAgent) {
+    return userAgent == null || userAgent.isBlank() || BOT.matcher(userAgent).find();
+  }
 
   /**
    * 사설·내부 주소: 집 VPN, 도커·공유기 안쪽, 자기 자신. 위치를 알 수 없어 나라 없는 기록만 남던 주소다.

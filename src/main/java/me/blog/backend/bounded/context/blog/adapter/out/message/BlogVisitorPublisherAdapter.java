@@ -25,13 +25,15 @@ public class BlogVisitorPublisherAdapter implements BlogVisitorPublisherPort {
     // 글 조회 응답을 붙잡지 않도록 별도 스레드에서 보낸다. 브로커가 꺼져 있으면 send()가 max.block.ms만큼 멈춘다
     @Async
     @Override
-    public void publish(String ipAddress, String blogId) {
+    public void publish(String ipAddress, String blogId, String userAgent, String referrer) {
         Map<String, String> payload = new HashMap<>();
         String timestamp = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).format(TIMESTAMP_FORMATTER);
 
         payload.put("ipAddress", ipAddress);
         payload.put("blogId", blogId);
         payload.put("timestamp", timestamp);
+        payload.put("userAgent", userAgent);
+        payload.put("referrer", referrer);
 
         try {
             String message = objectMapper.writeValueAsString(payload);

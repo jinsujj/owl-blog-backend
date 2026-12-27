@@ -66,7 +66,10 @@ public class GeoLocationRepositoryAdapter implements GeoLocationRepositoryPort {
                     geoLocation.getQuery(),
                     geoLocation.getCreatedAt(),
                     geoLocation.getLat(),
-                    geoLocation.getLon()
+                    geoLocation.getLon(),
+                    geoLocation.getIsp(),
+                    geoLocation.getUserAgent(),
+                    geoLocation.getReferrer()
                 ));
             }
             else {
@@ -78,7 +81,10 @@ public class GeoLocationRepositoryAdapter implements GeoLocationRepositoryPort {
                     geoLocation.getQuery(),
                     geoLocation.getCreatedAt(),
                     geoLocation.getLat(),
-                    geoLocation.getLon()
+                    geoLocation.getLon(),
+                    geoLocation.getIsp(),
+                    geoLocation.getUserAgent(),
+                    geoLocation.getReferrer()
                 ));
             }
         }

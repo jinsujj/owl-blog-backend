@@ -41,7 +41,7 @@ class GeolocationServiceSaveTest {
         "{\"status\":\"success\",\"country\":\"United States\",\"city\":\"Mountain View\",\"isp\":\"Google LLC\",\"query\":\"74.125.212.66\"}",
         MediaType.APPLICATION_JSON));
 
-    assertThat(service.saveIPInformation("74.125.212.66", 1L, LocalDateTime.of(2026, 12, 8, 3, 0))).isFalse();
+    assertThat(service.saveIPInformation("74.125.212.66", 1L, LocalDateTime.of(2026, 12, 8, 3, 0), "Mozilla/5.0", "https://www.google.com/")).isFalse();
     verify(repository, never()).save(any());
     ipApi.verify();
   }
@@ -54,11 +54,13 @@ class GeolocationServiceSaveTest {
             + "\"mobile\":false,\"proxy\":false,\"hosting\":false,\"query\":\"121.166.110.105\"}",
         MediaType.APPLICATION_JSON));
 
-    assertThat(service.saveIPInformation("121.166.110.105", 42L, LocalDateTime.of(2026, 12, 8, 15, 47, 13))).isTrue();
+    assertThat(service.saveIPInformation("121.166.110.105", 42L, LocalDateTime.of(2026, 12, 8, 15, 47, 13), "Mozilla/5.0", "https://www.google.com/")).isTrue();
     ArgumentCaptor<GeoLocationEntity> saved = ArgumentCaptor.forClass(GeoLocationEntity.class);
     verify(repository).save(saved.capture());
     assertThat(saved.getValue().getCountry()).isEqualTo("South Korea");
     assertThat(saved.getValue().getHosting()).isEqualTo("false");
+    assertThat(saved.getValue().getUserAgent()).isEqualTo("Mozilla/5.0");
+    assertThat(saved.getValue().getReferrer()).isEqualTo("https://www.google.com/");
     ipApi.verify();
   }
 
@@ -70,7 +72,7 @@ class GeolocationServiceSaveTest {
             + "\"mobile\":false,\"proxy\":false,\"hosting\":true,\"query\":\"93.123.109.103\"}",
         MediaType.APPLICATION_JSON));
 
-    assertThat(service.saveIPInformation("93.123.109.103", 702L, LocalDateTime.of(2026, 12, 8, 14, 0))).isFalse();
+    assertThat(service.saveIPInformation("93.123.109.103", 702L, LocalDateTime.of(2026, 12, 8, 14, 0), "Mozilla/5.0", "https://www.google.com/")).isFalse();
     verify(repository, never()).save(any());
     ipApi.verify();
   }

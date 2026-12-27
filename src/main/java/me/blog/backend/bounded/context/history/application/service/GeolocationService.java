@@ -30,7 +30,7 @@ public class GeolocationService implements historyUseCase {
 
   @Override
   @Transactional
-  public boolean saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdTime) {
+  public boolean saveIPInformation(String ipAddress, Long blogId, LocalDateTime createdTime, String userAgent, String referrer) {
     String url = API_URL + ipAddress + FIELDS;
     GeoIpResponseVO result = restTemplate.getForObject(url, GeoIpResponseVO.class);
     if (VisitorFilter.isGoogle(result) || VisitorFilter.isHosting(result)) return false;
@@ -56,6 +56,8 @@ public class GeolocationService implements historyUseCase {
         .lon(result.lon())
         .createdAt(createdTime)
         .blog_id(blogId)
+        .userAgent(userAgent)
+        .referrer(referrer)
         .build();
 
     geoLocationRepository.save(geoLocationEntity);

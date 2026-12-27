@@ -74,7 +74,7 @@ class BlogVisitorConsumerErrorHandlingTest {
   @Test
   void countsReadOnceForPublishedBlog() {
     givenPublishedBlog(101L);
-    when(geolocationService.saveIPInformation(any(), eq(101L), any())).thenReturn(true);
+    when(geolocationService.saveIPInformation(any(), eq(101L), any(), any(), any())).thenReturn(true);
 
     kafkaTemplate.send("ip-history", visit(101L));
 
@@ -100,7 +100,7 @@ class BlogVisitorConsumerErrorHandlingTest {
   void transientFailureIsRetriedTwiceThenSentToDlt() {
     givenPublishedBlog(102L);
     doThrow(new ResourceAccessException("ip-api.com timeout"))
-        .when(geolocationService).saveIPInformation(any(), eq(102L), any());
+        .when(geolocationService).saveIPInformation(any(), eq(102L), any(), any(), any());
     String message = visit(102L);
 
     try (Consumer<String, String> dlt = dltConsumer()) {
@@ -108,7 +108,7 @@ class BlogVisitorConsumerErrorHandlingTest {
 
       assertThat(awaitRecord(dlt, message)).isNotNull();
     }
-    verify(geolocationService, times(3)).saveIPInformation(any(), eq(102L), any());
+    verify(geolocationService, times(3)).saveIPInformation(any(), eq(102L), any(), any(), any());
     verify(blogRepository, never()).incrementReadCount(102L);
   }
 
@@ -116,11 +116,11 @@ class BlogVisitorConsumerErrorHandlingTest {
   void duplicateVisitIsNeitherRetriedNorCountedAgain() {
     givenPublishedBlog(103L);
     doThrow(new DataIntegrityViolationException("duplicate key"))
-        .when(geolocationService).saveIPInformation(any(), eq(103L), any());
+        .when(geolocationService).saveIPInformation(any(), eq(103L), any(), any(), any());
 
     kafkaTemplate.send("ip-history", visit(103L));
 
-    verify(geolocationService, after(3_000).times(1)).saveIPInformation(any(), eq(103L), any());
+    verify(geolocationService, after(3_000).times(1)).saveIPInformation(any(), eq(103L), any(), any(), any());
     verify(blogRepository, never()).incrementReadCount(103L);
   }
 
@@ -132,7 +132,7 @@ class BlogVisitorConsumerErrorHandlingTest {
     kafkaTemplate.send("ip-history", visit(104L));
 
     verify(geolocationService, timeout(10_000)).isRecorded(any(), eq(104L), any());
-    verify(geolocationService, after(1_000).never()).saveIPInformation(any(), eq(104L), any());
+    verify(geolocationService, after(1_000).never()).saveIPInformation(any(), eq(104L), any(), any(), any());
     verify(blogRepository, never()).incrementReadCount(104L);
   }
 
@@ -144,19 +144,31 @@ class BlogVisitorConsumerErrorHandlingTest {
     kafkaTemplate.send("ip-history", visit(105L, "172.18.0.5"));
 
     verify(geolocationService, after(2_000).never()).isRecorded(any(), eq(105L), any());
-    verify(geolocationService, never()).saveIPInformation(any(), eq(105L), any());
+    verify(geolocationService, never()).saveIPInformation(any(), eq(105L), any(), any(), any());
     verify(blogRepository, never()).incrementReadCount(105L);
   }
 
   @Test
   void googleOwnedVisitIsNotCounted() {
     givenPublishedBlog(106L);
-    when(geolocationService.saveIPInformation(any(), eq(106L), any())).thenReturn(false);
+    when(geolocationService.saveIPInformation(any(), eq(106L), any(), any(), any())).thenReturn(false);
 
     kafkaTemplate.send("ip-history", visit(106L, "74.125.212.66"));
 
-    verify(geolocationService, timeout(10_000)).saveIPInformation(eq("74.125.212.66"), eq(106L), any());
+    verify(geolocationService, timeout(10_000)).saveIPInformation(eq("74.125.212.66"), eq(106L), any(), any(), any());
     verify(blogRepository, after(1_000).never()).incrementReadCount(106L);
+  }
+
+  @Test
+  void browserAndReferrerAreStoredWithinColumnLength() {
+    givenPublishedBlog(107L);
+    String visit = visit(107L).replace("\"nonce\"", "\"userAgent\":\"" + "x".repeat(300)
+        + "\",\"referrer\":\"https://www.google.com/\",\"nonce\"");
+
+    kafkaTemplate.send("ip-history", visit);
+
+    verify(geolocationService, timeout(10_000))
+        .saveIPInformation(any(), eq(107L), any(), eq("x".repeat(255)), eq("https://www.google.com/"));
   }
 
   private void givenPublishedBlog(long blogId) {

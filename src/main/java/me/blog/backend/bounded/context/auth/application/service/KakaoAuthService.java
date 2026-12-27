@@ -34,6 +34,9 @@ public class KakaoAuthService implements KakaoUseCase {
     private static final String TOKEN_URL = "https://kauth.kakao.com/oauth/token";
     private static final String USER_INFO_URL = "https://kapi.kakao.com/v2/user/me";
 
+    // 블로그 글을 모두 쓴 계정(owl_user.id)
+    private static final Long OWNER_ID = 1L;
+
     private final UserRepositoryPort userRepository;
     private final RestTemplate restTemplate = new RestTemplate();
     private final JwtTokenProvider jwtTokenProvider;
@@ -106,6 +109,11 @@ public class KakaoAuthService implements KakaoUseCase {
     @Override
     public boolean validateToken(String token) {
         return jwtTokenProvider.validateToken(token);
+    }
+
+    @Override
+    public boolean isOwner(String token) {
+        return OWNER_ID.equals(getUserByToken(token).id());
     }
 
     private KakaoUserDTO getUserInfo(String accessToken) {

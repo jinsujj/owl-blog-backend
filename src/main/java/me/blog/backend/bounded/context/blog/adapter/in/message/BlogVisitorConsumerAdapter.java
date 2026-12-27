@@ -49,7 +49,8 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
         }
 
         try {
-            if (!geolocationService.saveIPInformation(ipAddress, blogId, createdTime)) {
+            if (!geolocationService.saveIPInformation(ipAddress, blogId, createdTime,
+                    optionalText(jsonNode, "userAgent"), optionalText(jsonNode, "referrer"))) {
                 log.debug("Google-owned visit not recorded: blogId={}", blogId);
                 return;
             }
@@ -63,6 +64,12 @@ public class BlogVisitorConsumerAdapter implements BlogVisitorConsumerPort {
         blogRepository.findById(blogId)
             .filter(BlogEntity::isPublished)
             .ifPresent(blog -> blogRepository.incrementReadCount(blogId));
+    }
+
+    private String optionalText(JsonNode node, String field) {
+        String value = node.path(field).asText(null);
+        // 방문자가 보내는 값이라 길이를 믿지 않고 칼럼 길이(255)에 맞춘다
+        return value == null || value.length() <= 255 ? value : value.substring(0, 255);
     }
 
     private String requiredText(JsonNode node, String field) {
